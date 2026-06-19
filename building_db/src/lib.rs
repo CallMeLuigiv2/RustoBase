@@ -92,9 +92,9 @@ use super::*;
            let path: &Path = Path::new(path_str);
            let mut  dm  = DiskManager::open(path)?;
            let write_buf = [0xABu8; PAGE_SIZE];
-           dm.write_page(0,&write_buf);
+           dm.write_page(0,&write_buf)?;
            let mut read_buf =[0u8;PAGE_SIZE];
-           dm.read_page(0,&mut read_buf);
+           dm.read_page(0,&mut read_buf)?;
            assert_eq!(write_buf,read_buf);
             Ok(())
        }
