@@ -1,5 +1,5 @@
-use std::io::{Seek,Read,SeekFrom};
-
+use std::{fs::OpenOptions, io::{Read, Seek, SeekFrom, Write}};
+use std::path::Path;
 
 pub const PAGE_SIZE: usize = 4096;
 
@@ -42,7 +42,7 @@ impl DiskManager {
              return Err(DatabaseError::InvalidRead);
            }
 
-           let mut offset:u64 = page_id * PAGE_SIZE as u64;
+           let offset:u64 = page_id * PAGE_SIZE as u64;
            
            self.file_page.seek(SeekFrom::Start(offset))?;
            self.file_page.read_exact(buf)?;
@@ -52,12 +52,51 @@ impl DiskManager {
 
         pub fn open(path: &std::path::Path)->Result<DiskManager,DatabaseError> {
 
-            todo!()
-        }
-        pub fn write_page(&mut self, page_id: u64, buf: &mut [u8])->Result<(), DatabaseError>{
+           let file = OpenOptions::new()
+           .read(true)
+           .write(true)
+           .create(true)
+           .open(path)?;
 
-            todo!()
+            Ok(DiskManager{file_page: file})
         }
+        pub fn write_page(&mut self, page_id: u64, buf: &[u8])->Result<(), DatabaseError>{
+
+                if buf.len() != PAGE_SIZE {
+                    return Err(DatabaseError::InvalidWrite);
+                }
+                
+                let offset:u64 = page_id * PAGE_SIZE as u64;
+                self.file_page.seek(SeekFrom::Start(offset))?;
+                self.file_page.write_all(buf)?;
+                Ok(())
+        }
+
 
 
 }
+
+
+#[cfg(test)]
+
+    mod test {
+
+
+use super::*;
+
+        #[test]
+
+       fn write_then_read_round_trip() -> Result<(), DatabaseError>{
+
+           let path_str: &str = "throwaway.db";
+           let path: &Path = Path::new(path_str);
+           let mut  dm  = DiskManager::open(path)?;
+           let write_buf = [0xABu8; PAGE_SIZE];
+           dm.write_page(0,&write_buf);
+           let mut read_buf =[0u8;PAGE_SIZE];
+           dm.read_page(0,&mut read_buf);
+           assert_eq!(write_buf,read_buf);
+            Ok(())
+       }
+
+    }
