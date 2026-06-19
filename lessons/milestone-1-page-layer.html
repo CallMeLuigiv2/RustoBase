@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Milestone 1 · The Page Layer &amp; Disk Storage Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a212b;
+    --panel-2: #222b38;
+    --ink: #e6edf3;
+    --muted: #9aa7b4;
+    --accent: #ffb454;     /* amber - "think here" */
+    --accent-2: #7fd1ff;   /* cyan  - structures */
+    --green: #7ee787;
+    --red: #ff7b72;
+    --line: #2d3848;
+    --sketch: #c9d6e3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: 'Inter', system-ui, sans-serif; line-height: 1.65;
+    font-size: 17px;
+  }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 48px 28px 120px; }
+  header.hero {
+    border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 36px;
+  }
+  .kicker { color: var(--accent); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 8px 0 10px; }
+  h2 {
+    font-size: 24px; margin: 52px 0 14px; display: flex; align-items: center; gap: 12px;
+  }
+  h2 .tag {
+    font-family: 'Patrick Hand', cursive; font-size: 15px; font-weight: 400;
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--accent);
+    padding: 2px 12px; border-radius: 20px; letter-spacing: .04em;
+  }
+  h3 { font-size: 18px; margin: 28px 0 8px; color: var(--accent-2); }
+  p { color: var(--ink); }
+  .muted { color: var(--muted); }
+  strong { color: #fff; }
+  em { color: var(--accent); font-style: normal; font-weight: 600; }
+  code.inline {
+    font-family: 'JetBrains Mono', monospace; font-size: 14px;
+    background: #11171f; border: 1px solid var(--line); padding: 1px 6px; border-radius: 5px; color: var(--accent-2);
+  }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 22px 24px; margin: 20px 0;
+  }
+  .callout {
+    border-left: 3px solid var(--accent); background: var(--panel-2);
+    padding: 14px 18px; border-radius: 0 10px 10px 0; margin: 18px 0;
+  }
+  .callout.why { border-color: var(--accent-2); }
+  .callout.warn { border-color: var(--red); }
+  .callout .label { font-family:'Patrick Hand',cursive; font-size: 15px; color: var(--accent); display:block; margin-bottom: 2px; }
+  .callout.why .label { color: var(--accent-2); }
+  .callout.warn .label { color: var(--red); }
+  figure { margin: 24px 0; text-align: center; }
+  figure svg { max-width: 100%; height: auto; }
+  figcaption { font-family:'Patrick Hand',cursive; color: var(--muted); font-size: 15px; margin-top: 6px; }
+  pre {
+    background: #0b1016; border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; overflow-x: auto; font-family:'JetBrains Mono', monospace; font-size: 14px; line-height: 1.55;
+  }
+  pre .c { color: #6b7785; }   /* comment */
+  pre .k { color: var(--accent); }   /* keyword */
+  pre .t { color: var(--accent-2); } /* type */
+  pre .s { color: var(--green); }    /* string/lit */
+  .challenge {
+    background: linear-gradient(180deg, #1d2530, #181f29);
+    border: 1px solid #3a4a5e; border-radius: 14px; padding: 24px 26px; margin: 26px 0;
+  }
+  .challenge h2 { margin-top: 0; }
+  ol li, ul li { margin: 6px 0; }
+  .pill { font-family:'Patrick Hand',cursive; font-size: 14px; padding: 2px 10px; border-radius: 14px; border:1px solid var(--line); color: var(--muted); }
+  .footer-note { margin-top: 60px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+  a { color: var(--accent-2); }
+  table.skill { width:100%; border-collapse: collapse; margin: 14px 0; font-size: 15px; }
+  table.skill td { border: 1px solid var(--line); padding: 8px 12px; vertical-align: top; }
+  table.skill td:first-child { color: var(--accent-2); font-family:'JetBrains Mono',monospace; font-size:13px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="kicker">Milestone 1 of 7 · Storage Foundations</div>
+    <h1>The Page Layer &amp; Disk Storage Engine</h1>
+    <p class="muted">Before a database can index, query, or recover from a crash, it must answer one humble question:
+    <em>how do I put bytes on disk and get them back, in fixed-size chunks, by address?</em> Everything else is built on this.</p>
+  </header>
+
+  <!-- ============ PART A ============ -->
+  <h2>Architectural Context <span class="tag">Part A · the why</span></h2>
+
+  <p>Your program lives in RAM, which is <strong>volatile</strong> — pull the power and it's gone. A database's whole job
+  is to remember things <strong>after</strong> the power goes out, so its data must live on a disk (SSD/HDD), which is
+  <strong>persistent</strong> but slow and, crucially, <em>block-addressed</em>.</p>
+
+  <p>You don't get to read "byte number 8,213" from a disk. The hardware and the OS filesystem deal in <strong>blocks</strong>
+  (also called sectors/clusters) — typically 4096 bytes. Ask for one byte, the OS reads the whole 4&nbsp;KB block it lives in.
+  Write one byte, and underneath, a full block is read-modified-written. The disk is, for our purposes, a giant array of 4&nbsp;KB blocks:</p>
+
+  <figure><svg id="d-disk" width="860" height="190"></svg><figcaption>The disk is one long array of bytes. We slice it into fixed 4 KB pages and address them by number.</figcaption></figure>
+
+  <div class="callout why">
+    <span class="label">Why 4 KB, specifically?</span>
+    Because it matches the OS filesystem block size. If our database page = the OS block, then reading one page is exactly
+    <strong>one</strong> physical I/O — no wasted reads, no torn reads spanning two blocks. It also keeps us aligned for
+    <span class="pill">Direct I/O</span> later, where the OS lets us bypass its own cache only if our buffers are block-aligned.
+    SQLite defaults to 4096 for the same reason. (Source: <a href="https://sqlite.org/arch.html">sqlite.org/arch</a>.)
+  </div>
+
+  <p>So our first abstraction is the <strong>Page</strong>: a fixed-size <code class="inline">[u8; 4096]</code> chunk of bytes,
+  and a <strong>page number</strong> (<code class="inline">page_id</code>) that tells us <em>which</em> block in the file it is.
+  The mapping is pure arithmetic — no searching:</p>
+
+  <figure><svg id="d-offset" width="860" height="150"></svg><figcaption>page_id → file offset is just multiplication. This is why fixed-size pages matter: addressing is O(1).</figcaption></figure>
+
+  <div class="callout">
+    <span class="label">The mental model to hold</span>
+    A database file is <strong>not</strong> a stream you append to. It's a randomly-addressable array of slots, each exactly one page.
+    To touch page <em>n</em>, you <code class="inline">seek</code> to <code class="inline">n × 4096</code> and read/write exactly 4096 bytes. That's the entire disk manager.
+  </div>
+
+  <!-- ============ PART B ============ -->
+  <h2>Worked Example Blueprint <span class="tag">Part B · the shape</span></h2>
+
+  <p>We need two pieces working together. Don't write them yet — first understand the shapes.</p>
+
+  <h3>1 · The <code class="inline">Page</code> — a window onto 4096 bytes</h3>
+  <p>A page is mostly raw bytes (rows and index data will be packed in later milestones). But even now we reserve a small
+  <strong>header</strong> at the front for bookkeeping the page knows about itself. We'll add a field here we don't even use yet — and that's deliberate:</p>
+
+  <figure><svg id="d-page" width="860" height="210"></svg><figcaption>One page = a small fixed header + a large data region. The LSN is a placeholder for Milestone 6 (crash recovery).</figcaption></figure>
+
+  <div class="callout warn">
+    <span class="label">Foreshadowing on purpose</span>
+    That <code class="inline">lsn</code> (Log Sequence Number) field does nothing in Milestone 1. We carve out its bytes <em>now</em>
+    so that when we add Write-Ahead Logging in Milestone 6, we don't have to change the on-disk format of every page (which would
+    invalidate every existing database file). <strong>Production format decisions are forever — so we plan the seams up front.</strong>
+    I'll flag every time we do this.
+  </div>
+
+  <h3>2 · The <code class="inline">DiskManager</code> — the only thing that touches the file</h3>
+  <p>A single owner of the file handle that knows how to move a page between RAM and its numbered slot on disk. Everything above it
+  (buffer pool, B+Tree) will go <em>through</em> it and never touch <code class="inline">std::fs</code> directly.</p>
+
+  <figure><svg id="d-flow" width="860" height="250"></svg><figcaption>read_page / write_page: seek to page_id × 4096, then move exactly one page of bytes.</figcaption></figure>
+
+  <p>In Rust terms, the relevant tools are <code class="inline">std::fs::File</code>, and the <code class="inline">Seek</code> +
+  <code class="inline">Read</code> + <code class="inline">Write</code> traits — specifically <code class="inline">seek(SeekFrom::Start(offset))</code>,
+  then <code class="inline">read_exact(&amp;mut buf)</code> / <code class="inline">write_all(&amp;buf)</code>. We use the
+  <em>_exact</em> / <em>_all</em> variants on purpose: a short read on a database is data corruption, and we want it to <strong>fail loudly</strong>, not silently.</p>
+
+  <!-- ============ PART C ============ -->
+  <div class="challenge">
+    <h2>The Core Challenge <span class="tag">Part C · your turn</span></h2>
+    <p>Open a terminal and create the project, then design — <strong>do not fully implement yet</strong> — the two types.
+    I want <em>signatures and struct definitions only</em>. Wrestling with the shapes is the lesson.</p>
+
+    <ol>
+      <li>Run <code class="inline">cargo new buildingdb --lib</code> (we'll grow it into a library + binary). Confirm <code class="inline">cargo test</code> runs the empty suite.</li>
+      <li>Define a constant <code class="inline">PAGE_SIZE: usize = 4096</code> and a type for <code class="inline">page_id</code>. <strong>Decide:</strong> what integer type should a page id be, and why? (How many pages could a large file have?)</li>
+      <li>Sketch the <code class="inline">Page</code> struct. How do you hold exactly 4096 bytes? What are the trade-offs between <code class="inline">[u8; 4096]</code> and <code class="inline">Vec&lt;u8&gt;</code>? Where do <code class="inline">page_id</code> and <code class="inline">lsn</code> live — in the struct as Rust fields, or <em>inside</em> the byte array, or both?</li>
+      <li>Write the <strong>signatures only</strong> for <code class="inline">DiskManager</code>:</li>
+    </ol>
+
+<pre><span class="k">pub struct</span> <span class="t">DiskManager</span> {
+    <span class="c">// What does it own? Think: who holds the File handle?</span>
+}
+
+<span class="k">impl</span> <span class="t">DiskManager</span> {
+    <span class="k">pub fn</span> open(path: ???) -&gt; <span class="t">Result</span>&lt;<span class="t">Self</span>, ???&gt; { <span class="c">/* signature only */</span> }
+
+    <span class="k">pub fn</span> read_page(&amp;???, page_id: ???, buf: ???) -&gt; <span class="t">Result</span>&lt;(), ???&gt; { }
+
+    <span class="k">pub fn</span> write_page(&amp;???, page_id: ???, buf: ???) -&gt; <span class="t">Result</span>&lt;(), ???&gt; { }
+}</pre>
+
+    <p>The <code class="inline">???</code> marks are the real questions. Specifically decide:</p>
+    <ul>
+      <li><strong>Mutability:</strong> does <code class="inline">read_page</code> take <code class="inline">&amp;self</code> or <code class="inline">&amp;mut self</code>? Does <code class="inline">write_page</code>? (Hint: does seeking move state inside the <code class="inline">File</code>?)</li>
+      <li><strong>The buffer:</strong> should the caller hand in a buffer to fill (<code class="inline">buf: &amp;mut [u8]</code>), or should <code class="inline">read_page</code> allocate and <em>return</em> a fresh <code class="inline">Page</code>? What does each choice cost in allocations? (This decision will matter enormously once the buffer pool exists.)</li>
+      <li><strong>The error type:</strong> the guide bans <code class="inline">.unwrap()</code>. Start a <code class="inline">DatabaseError</code> enum now. What's the <em>first</em> variant you need, and how will an <code class="inline">std::io::Error</code> turn into it?</li>
+    </ul>
+  </div>
+
+  <!-- ============ PART D ============ -->
+  <h2>Diagnostic Verification Question <span class="tag">Part D · defend it</span></h2>
+  <div class="panel">
+    <p>Answer this in the chat before you write any function bodies — it decides whether your design is sound:</p>
+    <p style="font-size:19px; color:#fff; font-family:'Patrick Hand',cursive; line-height:1.5;">
+    &ldquo;Your <code class="inline" style="font-size:16px">write_page</code> seeks to <code class="inline" style="font-size:16px">page_id × 4096</code> and writes 4096 bytes.
+    Suppose the caller passes a buffer that is only <strong>4000</strong> bytes long. What happens — and at which exact line?
+    Now suppose <code class="inline" style="font-size:16px">page_id</code> points <em>past</em> the current end of the file. What does the OS do, and is that a bug or a feature?&rdquo;</p>
+    <p class="muted">If you can answer both crisply, your signatures are protecting you. If not, that's the gap we'll close together.</p>
+  </div>
+
+  <h2>Rust You'll Sharpen Here <span class="tag">side quest</span></h2>
+  <table class="skill">
+    <tr><td>[u8; 4096] vs Vec&lt;u8&gt;</td><td>Stack array vs heap allocation; <code class="inline">Copy</code> vs ownership; what it costs to move a page around.</td></tr>
+    <tr><td>&amp;self vs &amp;mut self</td><td>Why a <em>read</em> might still need <code class="inline">&amp;mut</code> — the <code class="inline">File</code>'s internal cursor is shared mutable state.</td></tr>
+    <tr><td>Result&lt;T, DatabaseError&gt;</td><td>Modeling failure as a value; the <code class="inline">?</code> operator; <code class="inline">impl From&lt;io::Error&gt;</code> so <code class="inline">?</code> converts automatically. <strong>No <code class="inline">.unwrap()</code>.</strong></td></tr>
+    <tr><td>read_exact / write_all</td><td>Why partial I/O is the enemy and why "exact" variants are the right default for a database.</td></tr>
+  </table>
+
+  <div class="footer-note">
+    <strong>How to use this:</strong> attempt the Core Challenge in your <code class="inline">buildingdb</code> project. You won't write working bodies yet —
+    just the struct fields, the type choices, and the method signatures. When you've got a draft (or the moment a compiler error or a design
+    question stumps you), come back to the chat and show me. I'll ask what you <em>expected</em> before I explain anything.
+    <br /><br />
+    <span class="muted">Next up (Milestone 2): once a page can move to disk and back, how do we pack <em>variable-length rows</em> into a fixed 4 KB box? → the slotted-page design.</span>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  function text(svg, x, y, str, opts = {}) {
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("x", x); t.setAttribute("y", y);
+    t.setAttribute("fill", opts.fill || "#c9d6e3");
+    t.setAttribute("font-size", opts.size || 15);
+    t.setAttribute("font-family", opts.mono ? "'JetBrains Mono', monospace" : (opts.hand ? "'Patrick Hand', cursive" : "'Inter', sans-serif"));
+    t.setAttribute("text-anchor", opts.anchor || "start");
+    if (opts.weight) t.setAttribute("font-weight", opts.weight);
+    t.textContent = str;
+    svg.appendChild(t);
+    return t;
+  }
+  const AMBER = "#ffb454", CYAN = "#7fd1ff", GREEN = "#7ee787", INK = "#c9d6e3", MUT = "#7a8794", RED="#ff7b72";
+
+  // ---------- Diagram: disk as array of pages ----------
+  (function () {
+    const svg = document.getElementById("d-disk");
+    const rc = rough.svg(svg);
+    const labels = ["Page 0", "Page 1", "Page 2", "Page 3"];
+    const x0 = 20, y0 = 60, w = 180, h = 70, gap = 4;
+    text(svg, 20, 35, "one .db file on disk", { hand: true, fill: MUT, size: 16 });
+    for (let i = 0; i < 4; i++) {
+      const x = x0 + i * (w + gap);
+      svg.appendChild(rc.rectangle(x, y0, w, h, { stroke: CYAN, strokeWidth: 1.5, roughness: 1.4, fill: "#16202b", fillStyle: "solid" }));
+      text(svg, x + w / 2, y0 + 30, labels[i], { anchor: "middle", fill: CYAN, weight: 600, size: 16 });
+      text(svg, x + w / 2, y0 + 52, (i*4096) + "–" + (i*4096+4095), { anchor: "middle", fill: MUT, size: 12, mono: true });
+    }
+    // ellipsis
+    text(svg, x0 + 4 * (w + gap) + 8, y0 + 42, "· · ·", { fill: MUT, size: 22 });
+    // brace under page 1 showing 4096
+    const bx = x0 + (w + gap), by = y0 + h + 8;
+    svg.appendChild(rc.line(bx, by, bx + w, by, { stroke: AMBER, strokeWidth: 1.2, roughness: 1.2 }));
+    text(svg, bx + w / 2, by + 22, "exactly 4096 bytes", { anchor: "middle", fill: AMBER, hand: true, size: 16 });
+  })();
+
+  // ---------- Diagram: offset arithmetic ----------
+  (function () {
+    const svg = document.getElementById("d-offset");
+    const rc = rough.svg(svg);
+    svg.appendChild(rc.rectangle(40, 50, 200, 56, { stroke: CYAN, strokeWidth: 1.5, roughness: 1.3 }));
+    text(svg, 140, 84, "page_id = 2", { anchor: "middle", fill: CYAN, mono: true, size: 16 });
+    // arrow
+    svg.appendChild(rc.line(250, 78, 360, 78, { stroke: AMBER, strokeWidth: 1.6, roughness: 1.1 }));
+    svg.appendChild(rc.line(360, 78, 348, 71, { stroke: AMBER, strokeWidth: 1.6 }));
+    svg.appendChild(rc.line(360, 78, 348, 85, { stroke: AMBER, strokeWidth: 1.6 }));
+    text(svg, 305, 64, "× 4096", { anchor: "middle", fill: AMBER, hand: true, size: 18 });
+    svg.appendChild(rc.rectangle(370, 50, 280, 56, { stroke: GREEN, strokeWidth: 1.5, roughness: 1.3 }));
+    text(svg, 510, 84, "offset = 8192", { anchor: "middle", fill: GREEN, mono: true, size: 16 });
+    text(svg, 510, 130, "seek here, read 4096 bytes", { anchor: "middle", fill: MUT, hand: true, size: 16 });
+  })();
+
+  // ---------- Diagram: page layout (header + data) ----------
+  (function () {
+    const svg = document.getElementById("d-page");
+    const rc = rough.svg(svg);
+    const x0 = 30, y0 = 50, total = 800, h = 90;
+    // whole page outline
+    svg.appendChild(rc.rectangle(x0, y0, total, h, { stroke: INK, strokeWidth: 1.2, roughness: 1.1 }));
+    // header slice
+    const hw = 150;
+    svg.appendChild(rc.rectangle(x0, y0, hw, h, { stroke: AMBER, strokeWidth: 1.5, roughness: 1.3, fill: "#2a2114", fillStyle: "solid" }));
+    text(svg, x0 + hw / 2, y0 - 12, "header", { anchor: "middle", fill: AMBER, hand: true, size: 16 });
+    text(svg, x0 + hw / 2, y0 + 36, "page_id", { anchor: "middle", fill: AMBER, mono: true, size: 13 });
+    text(svg, x0 + hw / 2, y0 + 58, "lsn", { anchor: "middle", fill: RED, mono: true, size: 13 });
+    text(svg, x0 + hw / 2, y0 + 76, "(+ slot info,", { anchor: "middle", fill: MUT, size: 11 });
+    // data region
+    text(svg, x0 + hw + (total - hw) / 2, y0 + 50, "raw data region  (rows / index entries land here)", { anchor: "middle", fill: INK, size: 15 });
+    text(svg, x0 + hw + (total - hw) / 2, y0 - 12, "the other ~4070 bytes", { anchor: "middle", fill: MUT, hand: true, size: 15 });
+    // byte ruler
+    text(svg, x0, y0 + h + 24, "byte 0", { fill: MUT, mono: true, size: 12 });
+    text(svg, x0 + hw, y0 + h + 24, "↑ end of header", { anchor: "middle", fill: AMBER, hand: true, size: 14 });
+    text(svg, x0 + total, y0 + h + 24, "byte 4095", { anchor: "end", fill: MUT, mono: true, size: 12 });
+    // lsn flag
+    text(svg, x0 + hw/2, y0 + h + 48, "lsn = unused until Milestone 6", { anchor: "middle", fill: RED, hand: true, size: 14 });
+  })();
+
+  // ---------- Diagram: read/write flow ----------
+  (function () {
+    const svg = document.getElementById("d-flow");
+    const rc = rough.svg(svg);
+    // disk file (left) - stack of pages
+    text(svg, 110, 30, "DISK", { anchor: "middle", fill: MUT, hand: true, size: 17 });
+    for (let i = 0; i < 4; i++) {
+      const y = 50 + i * 42;
+      const hot = i === 2;
+      svg.appendChild(rc.rectangle(40, y, 140, 36, { stroke: hot ? GREEN : CYAN, strokeWidth: hot ? 2 : 1.2, roughness: 1.2, fill: hot ? "#15251a" : "#16202b", fillStyle: "solid" }));
+      text(svg, 110, y + 23, "page " + i, { anchor: "middle", fill: hot ? GREEN : INK, mono: true, size: 13 });
+    }
+    // arrow to RAM
+    svg.appendChild(rc.line(190, 134, 470, 134, { stroke: AMBER, strokeWidth: 1.8, roughness: 1 }));
+    svg.appendChild(rc.line(470, 134, 456, 126, { stroke: AMBER, strokeWidth: 1.8 }));
+    svg.appendChild(rc.line(470, 134, 456, 142, { stroke: AMBER, strokeWidth: 1.8 }));
+    text(svg, 330, 118, "seek(2 × 4096); read_exact(buf)", { anchor: "middle", fill: AMBER, mono: true, size: 13 });
+    text(svg, 330, 158, "DiskManager::read_page(2, &mut buf)", { anchor: "middle", fill: MUT, hand: true, size: 15 });
+    // RAM buffer (right)
+    text(svg, 600, 30, "RAM", { anchor: "middle", fill: MUT, hand: true, size: 17 });
+    svg.appendChild(rc.rectangle(480, 92, 240, 84, { stroke: GREEN, strokeWidth: 2, roughness: 1.2, fill: "#15251a", fillStyle: "solid" }));
+    text(svg, 600, 128, "Page buffer", { anchor: "middle", fill: GREEN, size: 15, weight: 600 });
+    text(svg, 600, 150, "[u8; 4096]", { anchor: "middle", fill: GREEN, mono: true, size: 14 });
+    text(svg, 600, 210, "write_page reverses the arrow:", { anchor: "middle", fill: MUT, hand: true, size: 15 });
+    text(svg, 600, 232, "seek then write_all(&buf)", { anchor: "middle", fill: MUT, mono: true, size: 13 });
+  })();
+})();
+</script>
+</body>
+</html>

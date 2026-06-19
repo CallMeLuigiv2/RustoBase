@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Milestone 1b · Implementing read_page + Your Git Workflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<style>
+  :root {
+    --bg:#0f1419; --panel:#1a212b; --panel-2:#222b38; --ink:#e6edf3; --muted:#9aa7b4;
+    --accent:#ffb454; --accent-2:#7fd1ff; --green:#7ee787; --red:#ff7b72; --purple:#d2a8ff;
+    --line:#2d3848;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;line-height:1.65;font-size:17px;}
+  .wrap{max-width:940px;margin:0 auto;padding:48px 28px 120px;}
+  header.hero{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:36px;}
+  .kicker{color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px;}
+  h1{font-size:32px;line-height:1.15;margin:8px 0 10px;}
+  h2{font-size:23px;margin:52px 0 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  h2 .tag{font-family:'Patrick Hand',cursive;font-size:15px;font-weight:400;background:var(--panel-2);border:1px solid var(--line);color:var(--accent);padding:2px 12px;border-radius:20px;}
+  h3{font-size:18px;margin:28px 0 8px;color:var(--accent-2);}
+  .muted{color:var(--muted);} strong{color:#fff;}
+  em{color:var(--accent);font-style:normal;font-weight:600;}
+  code.inline{font-family:'JetBrains Mono',monospace;font-size:14px;background:#11171f;border:1px solid var(--line);padding:1px 6px;border-radius:5px;color:var(--accent-2);}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:20px 0;}
+  .callout{border-left:3px solid var(--accent);background:var(--panel-2);padding:14px 18px;border-radius:0 10px 10px 0;margin:18px 0;}
+  .callout.why{border-color:var(--accent-2);} .callout.warn{border-color:var(--red);} .callout.git{border-color:var(--purple);}
+  .callout .label{font-family:'Patrick Hand',cursive;font-size:15px;color:var(--accent);display:block;margin-bottom:2px;}
+  .callout.why .label{color:var(--accent-2);} .callout.warn .label{color:var(--red);} .callout.git .label{color:var(--purple);}
+  figure{margin:24px 0;text-align:center;} figure svg{max-width:100%;height:auto;}
+  figcaption{font-family:'Patrick Hand',cursive;color:var(--muted);font-size:15px;margin-top:6px;}
+  pre{background:#0b1016;border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:1.55;}
+  pre .c{color:#6b7785;} pre .k{color:var(--accent);} pre .t{color:var(--accent-2);} pre .s{color:var(--green);} pre .f{color:var(--purple);}
+  .challenge{background:linear-gradient(180deg,#1d2530,#181f29);border:1px solid #3a4a5e;border-radius:14px;padding:24px 26px;margin:26px 0;}
+  .checkpoint{background:linear-gradient(180deg,#221b2e,#1b1726);border:1px solid #4a3a5e;border-radius:14px;padding:22px 26px;margin:28px 0;}
+  .checkpoint h2{margin-top:0;color:var(--purple);}
+  .checkpoint h2 .tag{color:var(--purple);}
+  ol li,ul li{margin:6px 0;} a{color:var(--accent-2);}
+  table.skill{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;}
+  table.skill td{border:1px solid var(--line);padding:8px 12px;vertical-align:top;}
+  table.skill td:first-child{color:var(--accent-2);font-family:'JetBrains Mono',monospace;font-size:13px;white-space:nowrap;}
+  .cmd{background:#0b1016;border:1px solid var(--line);border-left:3px solid var(--green);border-radius:8px;padding:12px 16px;margin:10px 0;font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--green);}
+  .cmd .hash{color:#6b7785;}
+  .footer-note{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:15px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="kicker">Milestone 1b · From Signatures to Behavior</div>
+    <h1>Implementing <code class="inline" style="font-size:24px">read_page</code> + Your First Git Checkpoint</h1>
+    <p class="muted">Your types and signatures are designed and correct. Now we make them <em>do</em> something — and we put the
+    project under version control so every milestone is a commit you could point a recruiter at.</p>
+  </header>
+
+  <!-- ===== PART 1: make it compile ===== -->
+  <h2>Step 1 — Make it compile <em>before</em> it works <span class="tag">todo!()</span></h2>
+  <p>Right now your three methods have empty bodies <code class="inline">{}</code>, but they promise to return a
+  <code class="inline">Result&lt;…&gt;</code>. An empty body returns nothing — so the crate <strong>won't compile</strong>, and
+  you can't commit broken code. There's an idiomatic Rust tool for exactly this "designed but not written yet" state:</p>
+
+  <pre><span class="k">pub fn</span> <span class="f">read_page</span>(&amp;<span class="k">mut</span> self, page_id: <span class="t">u64</span>, buf: &amp;<span class="k">mut</span> [<span class="t">u8</span>]) -&gt; <span class="t">Result</span>&lt;(), <span class="t">DatabaseError</span>&gt; {
+    <span class="f">todo!</span>(<span class="s">"implement page read: guard, seek, read_exact"</span>)
+}</pre>
+
+  <div class="callout why">
+    <span class="label">Why todo!() compiles when {} doesn't</span>
+    <code class="inline">todo!()</code> evaluates to the <strong>never type</strong> <code class="inline">!</code> — the type of an
+    expression that <em>never produces a value</em> (it panics instead). Because it never returns, Rust lets it stand in for
+    <em>any</em> return type, including your <code class="inline">Result</code>. So the signature is satisfied and the crate builds.
+    If you ever actually <em>call</em> an unfinished method, it panics with a clear "not yet implemented" message — far better than a
+    silent stub. (<code class="inline">unimplemented!()</code> is its twin.)
+  </div>
+
+  <p><strong>Do this now:</strong> put <code class="inline">todo!()</code> in all three method bodies, fill in the one real
+  line your <code class="inline">From</code> impl needs (below), then run <code class="inline">cargo build</code> until it's green.</p>
+
+  <pre><span class="k">impl</span> <span class="t">From</span>&lt;std::io::<span class="t">Error</span>&gt; <span class="k">for</span> <span class="t">DatabaseError</span> {
+    <span class="k">fn</span> <span class="f">from</span>(e: std::io::<span class="t">Error</span>) -&gt; <span class="t">Self</span> {
+        <span class="c">// one expression: wrap e in the variant built to hold it</span>
+    }
+}</pre>
+
+  <!-- ===== PART 2: the read_page body ===== -->
+  <h2>Step 2 — The body of <code class="inline" style="font-size:20px">read_page</code> <span class="tag">your turn</span></h2>
+  <p>You reasoned out the four steps in plain English already. Here they are as a pipeline — each step either flows to the next or
+  bails out early with the right error:</p>
+
+  <figure><svg id="d-read" width="880" height="240"></svg>
+  <figcaption>read_page is a guard clause, then two I/O calls. The <code>?</code> on each I/O call auto-converts io::Error → DatabaseError::Io.</figcaption></figure>
+
+  <div class="challenge">
+    <h3 style="margin-top:0">Assemble it — the two gotchas are the lesson</h3>
+    <ol>
+      <li><strong>Guard:</strong> <code class="inline">if buf.len() != PAGE_SIZE { return Err(DatabaseError::InvalidRead); }</code></li>
+      <li><strong>Offset — the type puzzle.</strong> You need a <code class="inline">u64</code> byte offset = <code class="inline">page_id × PAGE_SIZE</code>.
+        But <code class="inline">page_id: u64</code> and <code class="inline">PAGE_SIZE: usize</code> — Rust won't multiply two different integer types.
+        <span class="muted">Convert <code class="inline">PAGE_SIZE</code> up to <code class="inline">u64</code> (not <code class="inline">page_id</code> down to <code class="inline">usize</code> — why? a 64-bit offset can't overflow on a huge file, a 32-bit one could). What's your expression?</span></li>
+      <li><strong>Seek:</strong> <code class="inline">self.file_page.seek(SeekFrom::Start(offset))?;</code></li>
+      <li><strong>Read:</strong> <code class="inline">self.file_page.read_exact(buf)?;</code> then <code class="inline">Ok(())</code></li>
+    </ol>
+    <div class="callout warn" style="margin-top:16px">
+      <span class="label">The error you'll hit first: "no method named `seek` found"</span>
+      A method from a trait is only callable if that trait is <strong>in scope</strong>. <code class="inline">seek</code> lives on the
+      <code class="inline">std::io::Seek</code> trait; <code class="inline">read_exact</code> on <code class="inline">std::io::Read</code>; and
+      <code class="inline">SeekFrom</code> is a type you must import too. <strong>What <code class="inline">use</code> line(s)</strong>
+      bring all three into scope? (Hint: you can group them: <code class="inline">use std::io::{...};</code>)
+    </div>
+  </div>
+
+  <!-- ===== PART 3: production comments ===== -->
+  <h2>Step 3 — Production-level comments <span class="tag">resume-grade</span></h2>
+  <p>Two kinds of comments, and they answer different questions. Don't restate <em>what</em> the code does — the code already says that.
+  Comment the <em>why</em> and the <em>contract</em>.</p>
+
+  <pre><span class="c">/// Reads the page at `page_id` into `buf`, filling exactly `PAGE_SIZE` bytes.</span>
+<span class="c">///</span>
+<span class="c">/// # Errors</span>
+<span class="c">/// - [`DatabaseError::InvalidRead`] if `buf.len() != PAGE_SIZE`.</span>
+<span class="c">/// - [`DatabaseError::Io`] if the page is past end-of-file or the disk read fails.</span>
+<span class="k">pub fn</span> <span class="f">read_page</span>(&amp;<span class="k">mut</span> self, page_id: <span class="t">u64</span>, buf: &amp;<span class="k">mut</span> [<span class="t">u8</span>]) -&gt; <span class="t">Result</span>&lt;(), <span class="t">DatabaseError</span>&gt; {
+    <span class="c">// A wrong-sized buffer would silently truncate or smear pages, so reject it</span>
+    <span class="c">// up front rather than letting a partial read corrupt data downstream.</span>
+    <span class="k">if</span> buf.len() != <span class="t">PAGE_SIZE</span> { <span class="k">return</span> <span class="t">Err</span>(<span class="t">DatabaseError</span>::InvalidRead); }
+    <span class="c">// ... seek + read ...</span>
+}</pre>
+
+  <div class="callout">
+    <span class="label">The distinction to internalize</span>
+    <code class="inline">///</code> is a <strong>doc comment</strong> — it's compiled into HTML docs by <code class="inline">cargo doc</code>
+    and shows up on hover in your editor. It documents the <em>public contract</em>: what the function promises, and how it can fail.
+    <code class="inline">//</code> is an <strong>inline comment</strong> — it explains a <em>non-obvious decision</em> to the next person
+    reading the body (often future-you). Good rule: <strong>doc comments say what &amp; how-to-use; inline comments say why.</strong>
+    Never write <code class="inline">// add 1 to x</code> next to <code class="inline">x += 1</code>.
+  </div>
+
+  <!-- ===== CHECKPOINT: git ===== -->
+  <div class="checkpoint">
+    <h2>🚩 Checkpoint — your first commit <span class="tag">git workflow</span></h2>
+    <p>You now have a meaningful, self-contained unit of work: the project skeleton, the type model, and the error plumbing,
+    all compiling. <strong>That's a commit.</strong> Real engineers commit small, coherent steps — not giant once-a-week dumps.</p>
+
+    <p>Git moves your work through four places. Understand the model and the commands stop being magic incantations:</p>
+    <figure><svg id="d-git" width="880" height="220"></svg>
+    <figcaption>Your edits live in the working directory. `add` stages a snapshot, `commit` seals it locally, `push` publishes it.</figcaption></figure>
+
+    <h3>First-time setup (run once, from <code class="inline">c:\Users\stanl\BuildingDatabase</code>)</h3>
+    <div class="cmd"><span class="hash">#</span> git init<br><span class="hash">#</span> git add .<br><span class="hash">#</span> git status   <span style="color:#6b7785">&larr; confirm target/ is NOT listed (the .gitignore is working)</span></div>
+
+    <div class="callout git">
+      <span class="label">Why the .gitignore matters</span>
+      I added a <code class="inline">.gitignore</code> that excludes <code class="inline">target/</code> — your compiled build output.
+      It's megabytes of regenerated machine code; committing it would bloat the repo and create constant noise. A clean repo holds
+      <em>source</em>, not <em>artifacts</em>. Run <code class="inline">git status</code> and confirm you only see source files staged.
+    </div>
+
+    <h3>The commit</h3>
+    <div class="cmd"><span class="hash">#</span> git commit -m "feat: scaffold Page, DiskManager, and DatabaseError types"</div>
+    <div class="callout git">
+      <span class="label">Commit message convention (Conventional Commits)</span>
+      Start the subject with a <strong>type</strong>: <code class="inline">feat:</code> (new capability), <code class="inline">fix:</code> (bug),
+      <code class="inline">docs:</code>, <code class="inline">test:</code>, <code class="inline">refactor:</code>, <code class="inline">chore:</code>.
+      Use the <strong>imperative mood</strong> — "add", "fix", not "added"/"fixed" (read it as "this commit will <em>add</em>…").
+      Keep the subject under ~72 chars. This isn't bureaucracy — it makes <code class="inline">git log</code> readable and is what
+      professional teams expect to see on your resume project.
+    </div>
+
+    <h3>Publish to GitHub (so it's a portfolio piece)</h3>
+    <ol>
+      <li>Create an empty repo on <a href="https://github.com/new">github.com/new</a> named <code class="inline">buildingdb</code> — <strong>don't</strong> let it add a README/.gitignore (you already have files).</li>
+      <li>Connect and push (GitHub shows you the exact URL):</li>
+    </ol>
+    <div class="cmd"><span class="hash">#</span> git remote add origin https://github.com/&lt;you&gt;/buildingdb.git<br><span class="hash">#</span> git branch -M main<br><span class="hash">#</span> git push -u origin main</div>
+    <p class="muted">From now on, after the first <code class="inline">-u</code>, pushing is just <code class="inline">git push</code>.
+    I'll drop a <strong>🚩 checkpoint</strong> like this whenever we finish a clean unit — you'll build the commit reflex naturally.</p>
+  </div>
+
+  <h2>Rust You'll Sharpen Here <span class="tag">side quest</span></h2>
+  <table class="skill">
+    <tr><td>todo!() / the ! type</td><td>The never type; how an expression that never returns satisfies any return type; stubbing without breaking the build.</td></tr>
+    <tr><td>use std::io::{Seek, Read}</td><td>Traits must be in scope to call their methods — the #1 "but the method exists!" confusion.</td></tr>
+    <tr><td>as-casts &amp; integer types</td><td>Why <code class="inline">page_id * PAGE_SIZE as u64</code> and not the reverse; avoiding overflow on large files.</td></tr>
+    <tr><td>/// vs //</td><td>Doc comments (the public contract, rendered by cargo doc) vs inline comments (the why behind a decision).</td></tr>
+  </table>
+
+  <div class="footer-note">
+    <strong>Your moves, in order:</strong>
+    (1) <code class="inline">todo!()</code> the three bodies + finish the <code class="inline">From</code> one-liner → <code class="inline">cargo build</code> green.
+    (2) 🚩 Do the git checkpoint — init, commit, push.
+    (3) Write the real <code class="inline">read_page</code> body (offset expression + the <code class="inline">use</code> line) and paste it in chat with your reasoning.
+    <br /><br />
+    <span class="muted">When <code class="inline">read_page</code> compiles, the next chat scenario is <strong>write_page</strong> and then a real <code class="inline">#[test]</code> that writes a page and reads it back — proving the round-trip works. That'll be its own lesson + its own 🚩 checkpoint.</span>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  function text(svg,x,y,str,o={}){const t=document.createElementNS(NS,"text");t.setAttribute("x",x);t.setAttribute("y",y);t.setAttribute("fill",o.fill||"#c9d6e3");t.setAttribute("font-size",o.size||14);t.setAttribute("font-family",o.mono?"'JetBrains Mono',monospace":(o.hand?"'Patrick Hand',cursive":"'Inter',sans-serif"));t.setAttribute("text-anchor",o.anchor||"start");if(o.weight)t.setAttribute("font-weight",o.weight);t.textContent=str;svg.appendChild(t);return t;}
+  const AMBER="#ffb454",CYAN="#7fd1ff",GREEN="#7ee787",INK="#c9d6e3",MUT="#7a8794",RED="#ff7b72",PURP="#d2a8ff";
+
+  // read_page pipeline
+  (function(){
+    const svg=document.getElementById("d-read");const rc=rough.svg(svg);
+    const steps=[["guard","buf.len()\n== PAGE_SIZE?",CYAN],["offset","page_id ×\nPAGE_SIZE",AMBER],["seek","SeekFrom::\nStart(off)?",AMBER],["read","read_exact\n(buf)?",GREEN]];
+    const x0=20,y=60,w=150,h=70,gap=40;
+    steps.forEach((s,i)=>{
+      const x=x0+i*(w+gap);
+      svg.appendChild(rc.rectangle(x,y,w,h,{stroke:s[2],strokeWidth:1.6,roughness:1.2,fill:"#16202b",fillStyle:"solid"}));
+      const lines=s[1].split("\n");
+      text(svg,x+w/2,y+30,s[0],{anchor:"middle",fill:s[2],weight:600,size:15});
+      lines.forEach((ln,j)=>text(svg,x+w/2,y+48+j*15,ln,{anchor:"middle",fill:MUT,mono:true,size:11}));
+      if(i<steps.length-1){const ax=x+w;svg.appendChild(rc.line(ax,y+h/2,ax+gap,y+h/2,{stroke:INK,strokeWidth:1.5,roughness:1}));svg.appendChild(rc.line(ax+gap,y+h/2,ax+gap-9,y+h/2-6,{stroke:INK,strokeWidth:1.5}));svg.appendChild(rc.line(ax+gap,y+h/2,ax+gap-9,y+h/2+6,{stroke:INK,strokeWidth:1.5}));}
+    });
+    // success out
+    const lastx=x0+4*(w+gap);
+    text(svg,lastx-gap+12,y+h/2-12,"Ok(())",{fill:GREEN,mono:true,size:13});
+    // error branches
+    text(svg,x0+w/2,y+h+34,"↓ Err(InvalidRead)",{anchor:"middle",fill:RED,mono:true,size:12});
+    text(svg,x0+2*(w+gap)+w/2,y+h+34,"↓ Err(Io)  via ?",{anchor:"middle",fill:RED,mono:true,size:12});
+    text(svg,x0+3*(w+gap)+w/2,y+h+34,"↓ Err(Io)  via ?",{anchor:"middle",fill:RED,mono:true,size:12});
+    text(svg,20,30,"each step bails early on failure — no partial state escapes",{fill:MUT,hand:true,size:15});
+  })();
+
+  // git flow
+  (function(){
+    const svg=document.getElementById("d-git");const rc=rough.svg(svg);
+    const boxes=[["Working\nDirectory","your edits",CYAN],["Staging\nArea","snapshot",AMBER],["Local Repo","committed\nhistory",GREEN],["GitHub","published",PURP]];
+    const x0=20,y=60,w=170,h=72,gap=58;
+    const cmds=["git add .","git commit","git push"];
+    boxes.forEach((b,i)=>{
+      const x=x0+i*(w+gap);
+      svg.appendChild(rc.rectangle(x,y,w,h,{stroke:b[2],strokeWidth:1.6,roughness:1.2,fill:"#16202b",fillStyle:"solid"}));
+      b[0].split("\n").forEach((ln,j)=>text(svg,x+w/2,y+28+j*17,ln,{anchor:"middle",fill:b[2],weight:600,size:14}));
+      text(svg,x+w/2,y+h-8,b[1].replace("\n"," "),{anchor:"middle",fill:MUT,size:11});
+      if(i<boxes.length-1){const ax=x+w;svg.appendChild(rc.line(ax,y+h/2,ax+gap,y+h/2,{stroke:AMBER,strokeWidth:1.5,roughness:1}));svg.appendChild(rc.line(ax+gap,y+h/2,ax+gap-9,y+h/2-6,{stroke:AMBER,strokeWidth:1.5}));svg.appendChild(rc.line(ax+gap,y+h/2,ax+gap-9,y+h/2+6,{stroke:AMBER,strokeWidth:1.5}));text(svg,ax+gap/2,y+h/2-12,cmds[i],{anchor:"middle",fill:AMBER,mono:true,size:11});}
+    });
+    text(svg,20,30,"the same change, moving through four places",{fill:MUT,hand:true,size:15});
+  })();
+})();
+</script>
+</body>
+</html>
