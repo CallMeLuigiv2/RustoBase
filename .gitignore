@@ -14,3 +14,12 @@ target/
 # OS clutter
 .DS_Store
 Thumbs.db
+
+# Reference codebases — large external clones we study but never commit.
+# The notes we write *about* them (references/*.md) ARE tracked.
+references/spacetimedb/
+references/qdrant/
+references/redb/
+references/
+lessons/
+teaching/

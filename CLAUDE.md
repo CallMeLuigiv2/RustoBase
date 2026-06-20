@@ -70,27 +70,45 @@ SIMD-accelerated ANN search" — which is precisely the AI-perf/infra story.
 ## Project layout
 - `building_db/` — the Rust crate (`cargo` commands run from here: `cd building_db && cargo build && cargo test`).
 - `lessons/` — HTML lessons, one per scenario.
+- `references/` — production DBs we study + source-grounded notes (~9.5k lines). **Read `references/SYNTHESIS-rustobase-design.md`
+  when planning any lesson** — it holds the per-milestone "what to steal / what to keep classical / Lesson hook"
+  decisions drawn from SpacetimeDB (relational/transactional, → M1–M7), Qdrant (vector DB, → M8–M10), and
+  redb (disk-paged CoW B-tree, → the **M3 buffer pool + M4 B+Tree blueprint** the other two lack). Each repo
+  has an overview + a `*-deep/` folder of byte-level concept breakdowns; `references/README.md` indexes them.
+  The three clones (`spacetimedb`, `qdrant`, `redb`) are gitignored; the `.md` notes are committed.
+- `teaching/` — **the evidence-based operating model for HOW we teach** (grounded in learning-science research:
+  worked examples, the testing effect, MCQ design, spacing, mastery, multimedia/Mayer). **Read `teaching/README.md`
+  before designing any lesson or deciding whether to withhold / give a worked example / drop an MCQ / gate a milestone.**
 - `database_builder_guide.md` — the original teaching directive.
-- `.gitignore` — ignores `target/`, `*.db`.
+- `.gitignore` — ignores `target/`, `*.db`, and the reference clones.
 
 ## CURRENT STATUS (update this each session)
-**Milestone 1, mid-implementation.** `building_db/src/lib.rs` has:
-- `PAGE_SIZE` const, `Page` struct (`page_id: u64`, `log_sn: u32`, `data: [u8; PAGE_SIZE]`),
-  `DiskManager { file_page: File }`, `DatabaseError { Io, InvalidRead, InvalidWrite }`, and the `From<io::Error>` impl (done).
-- **`read_page` is fully implemented and compiles** (guard → offset → `seek` → `read_exact` → `Ok(())`).
-  `use std::io::{Seek, Read, SeekFrom};` is in scope.
-- `open()` and `write_page()` are still `todo!()` stubs.
+**Milestone 1 — COMPLETE.** `building_db/src/lib.rs` has `PAGE_SIZE`, the `Page` struct, `DatabaseError`
+(`Io`/`InvalidRead`/`InvalidWrite`) + `From<io::Error>`, and a working `DiskManager` with `open`, `read_page`,
+`write_page` (all real bodies, no `unwrap`). A `#[cfg(test)]` round-trip test (`write_then_read_round_trip`) passes
+with `?` on both I/O calls. Build is green/zero-warning.
+
+**Milestone 2 — JUST STARTED (slotted-page architecture).** Lesson written; user is at the *design* stage
+(layout constants + `SlottedPage` struct + method signatures), bodies not yet written.
+
+**Key realization established in M2 lesson:** the `Page` struct's `page_id`/`lsn` Rust fields are NOT persisted —
+`write_page` only writes `buf` bytes. So all slotted-page bookkeeping must live *inside* the page bytes (a page header).
+
+**Proposed M2 layout (user to finalize):**
+- Header (16 B): `page_id` u64 @0, `lsn` u32 @8 (🚩 M6 seam), `slot_count` u16 @12, `free_end` u16 @14 (init 4096).
+- Slot entry (4 B): `record_offset` u16, `record_len` u16. Slot i at `HEADER_SIZE + i*SLOT_SIZE`. `record_len = 0` = tombstone.
+- All in-page offsets are u16 (page is 4096 < 65535); on-disk format is little-endian (`to_le_bytes`/`from_le_bytes`).
 
 **The user's next moves (their tasks — guide, don't do for them):**
-1. Tidy: drop the unneeded `mut` on `let mut offset` in `read_page` (zero-warning habit).
-2. 🚩 Commit the work so far — two atomic commits: `feat: implement read_page` (lib.rs) and
-   `docs: add AI-integration/vector-DB track to roadmap` (CLAUDE.md). Teaches selective `git add <path>`.
-3. Implement `open()`: `OpenOptions::new().read(true).write(true).create(true).open(path)?` → wrap in `DiskManager`.
-   Let them reason about *why* each flag.
-4. Refine + implement `write_page`: change `buf: &mut [u8]` → `buf: &[u8]` (writing only *reads* the buffer — the
-   borrow type should say so), then mirror `read_page`: guard → offset → `seek` → `write_all(buf)?` → `Ok(())`.
-5. Write the first `#[test]`: a write→read round-trip on a temp `.db` file, `assert_eq!` the bytes. Then 🚩 commit.
+1. Define `HEADER_SIZE`/`SLOT_SIZE` + field offset constants; defend the `u16` choice.
+2. Decide the Rust representation: `struct SlottedPage<'a> { bytes: &'a mut [u8] }` (lifetimes!) vs. free fns on `&mut [u8]`.
+3. Write signatures only: `init`, `insert(&mut self, record: &[u8]) -> Result<u16, _>` (returns slot id),
+   `get(&self, slot_id: u16) -> Result<&[u8], _>`, plus header get/set helpers.
+4. Error plumbing for `try_into()` on slices: add a `Corruption` variant or a `From<TryFromSliceError>` impl (let them choose).
 
-**Next scenario after that:** Milestone 2 — slotted-page architecture (variable-length records). New lesson + 🚩.
+**Rust focus for M2:** `to_le_bytes`/`from_le_bytes`, `slice::try_into()` without `unwrap`, lifetimes on a borrowing struct, `copy_from_slice`.
+**AI seam (flagged):** keep `insert`/`get` byte-generic so a record can be a row OR an embedding+metadata.
 
-The latest lesson is `lessons/milestone-1c-write-page-and-roundtrip.html`.
+**Next scenario after that:** M2b — bodies of `insert`/`get`, then `delete` + compaction, with unit tests inspecting raw header bytes.
+
+The latest lesson is `lessons/milestone-2-slotted-page.html`.
